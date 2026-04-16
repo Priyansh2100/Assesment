@@ -1,0 +1,276 @@
+BACKEND DEVELOPER TECHNICAL ASSESSMENT  
+ 
+DURATION: 60 minutes | TOTAL POINTS: 100 points 
+ 
+Please submit your assessment through this link 
+Backednd Assessment Submission  
+ 
+ 
+PREREQUISITES 
+ 
+	Docker Desktop (running) 
+ 
+	Python 3.10+ 
+ 
+	Git 
+ 
+	 
+	docker-compose --version 
+ 
+WHAT YOU'LL BUILD 
+ 
+A data pipeline with 3 Docker services: 
+
+Flask API - Mock customer data server 
+ 
+FastAPI - Data ingestion pipeline 
+ 
+PostgreSQL - Data storage 
+ 
+Flow: Flask (JSON) → FastAPI (Ingest) → PostgreSQL → 
+ 
+API Response 
+
+`````````````` 
+ 
+PART 1: FLASK MOCK SERVER (25 min | 50 pts) 
+ 
+Build 
+ 
+Flask REST API serving customer data from JSON file on 
+ 
+port 5000. 
+ 
+Data File: data/customers.json 
+ 
+Create 20+ customers with: 
+ 
+customer_id, first_name, last_name, email, phone 
+ 
+address, date_of_birth, account_balance, created_at 
+ 
+Endpoints 
+ 
+Endpoint Method Description 
+ 
+/api/customers GET Paginated list (page, 
+
+limit params) 
+ 
+/api/customers/{id} GET Single customer 
+ 
+/api/health GET Health check 
+ 
+Response Format 
+ 
+{ 
+ 
+"data": [...], 
+ 
+"total": 20, 
+ 
+"page": 1, 
+ 
+"limit": 10 
+ 
+} 
+ 
+Requirements 
+ 
+Load from JSON file (not hardcoded) 
+ 
+Pagination support 
+ 
+404 for missing customers 
+ 
+Dockerfile + requirements.txt 
+
+PART 2: FASTAPI PIPELINE (35 min | 50 pts) 
+ 
+Build 
+ 
+FastAPI service that ingests Flask data into PostgreSQL 
+ 
+using dlt library 
+ 
+on port 8000. 
+ 
+Database Table: customers 
+ 
+customer_id VARCHAR(50) PRIMARY KEY 
+ 
+first_name VARCHAR(100) NOT NULL 
+ 
+last_name VARCHAR(100) NOT NULL 
+ 
+email VARCHAR(255) NOT NULL 
+ 
+phone VARCHAR(20) 
+ 
+address TEXT 
+ 
+date_of_birth DATE 
+ 
+account_balance DECIMAL(15,2) 
+ 
+created_at TIMESTAMP 
+ 
+Endpoints 
+
+1. POST /api/ingest 
+ 
+Fetch all data from Flask (handle pagination) 
+ 
+Upsert into PostgreSQL 
+ 
+Return: {"status": "success", "records_processed": 20} 
+ 
+2. GET /api/customers 
+ 
+Query params: page, limit 
+ 
+Return paginated results from database 
+ 
+3. GET /api/customers/{id} 
+ 
+Return single customer or 404 
+ 
+Requirements 
+ 
+SQLAlchemy model 
+ 
+Auto-pagination from Flask 
+ 
+Upsert logic (update if exists) 
+ 
+Error handling 
+ 
+Dockerfile + requirements.txt 
+ 
+DOCKER COMPOSE 
+
+docker-compose.yml 
+ 
+services: 
+ 
+postgres: 
+ 
+image: postgres:15 
+ 
+ports: ["5432:5432"] 
+ 
+environment: 
+ 
+POSTGRES_USER: postgres 
+ 
+POSTGRES_PASSWORD: password 
+ 
+POSTGRES_DB: customer_db 
+ 
+mock-server: 
+ 
+build: ./mock-server 
+ 
+ports: ["5000:5000"] 
+ 
+depends_on: [postgres] 
+ 
+pipeline-service: 
+ 
+build: ./pipeline-service 
+
+ports: ["8000:8000"] 
+ 
+depends_on: [postgres, mock-server] 
+ 
+environment: 
+ 
+DATABASE_URL: 
+ 
+postgresql://postgres:password@postgres:5432/custo 
+ 
+mer_db 
+ 
+PROJECT STRUCTURE 
+ 
+project-root/ 
+ 
+├── docker-compose.yml 
+ 
+├── README.md 
+ 
+├── mock-server/ 
+ 
+│ ├── app.py 
+ 
+│ ├── data/customers.json 
+ 
+│ ├── Dockerfile 
+ 
+│ └── requirements.txt 
+
+└── pipeline-service/ 
+ 
+├── main.py 
+ 
+├── models/customer.py 
+ 
+├── services/ingestion.py 
+ 
+├── database.py 
+ 
+├── Dockerfile 
+ 
+└── requirements.txt 
+ 
+TESTING 
+ 
+# Start all services 
+ 
+docker-compose up -d 
+ 
+# Test Flask 
+ 
+curl 
+ 
+http://localhost:5000/api/customers?page=1&limit=5 
+ 
+# Ingest data                 
+ 
+curl -X POST http://localhost:8000/api/ingest 
+ 
+# Get customers 
+
+curl 
+ 
+http://localhost:8000/api/customers?page=1&limit=5 
+ 
+EVALUATION (100 pts minimum to pass) 
+ 
+Component Points 
+ 
+Flask Mock Server 50 
+ 
+FastAPI Ingestion 
+ 
++ Endpoints 50 
+ 
+Docker Compose 20 
+ 
+Documentation 10 
+ 
+Code Quality 10 
+ 
+TOTAL 140 
+ 
+SUBMISSION CHECKLIST 
+ 
+[ ] All 3 services start with docker-compose up 
+ 
+[ ] Flask serves data with pagination 
+ 
+[ ] FastAPI ingests data successfully 
+
+[ ] All API endpoints work 
+
+ 
